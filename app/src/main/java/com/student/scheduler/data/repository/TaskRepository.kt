@@ -15,7 +15,9 @@ import com.student.scheduler.data.database.TaskWithDetails
  */
 class TaskRepository(
     private val taskDao: TaskDao,
-    private val tagDao: TagDao
+    private val tagDao: TagDao,
+    /** Id вошедшего пользователя; читается в момент обращения, поэтому после смены аккаунта данные не «залипают». */
+    private val currentUserId: () -> Long
 ) {
     fun observeTasks(
         query: String = "",
@@ -23,22 +25,24 @@ class TaskRepository(
         onlyPending: Boolean = false,
         sortMode: Int = 0
     ): LiveData<List<TaskWithDetails>> =
-        taskDao.observeFiltered(query, subjectId, onlyPending, sortMode)
+        taskDao.observeFiltered(currentUserId(), query, subjectId, onlyPending, sortMode)
 
-    fun observeTask(taskId: Long): LiveData<TaskWithDetails?> = taskDao.observeById(taskId)
+    fun observeTask(taskId: Long): LiveData<TaskWithDetails?> = taskDao.observeById(currentUserId(), taskId)
 
     fun observeDueBetween(startMillis: Long, endMillis: Long): LiveData<List<TaskWithDetails>> =
-        taskDao.observeDueBetween(startMillis, endMillis)
+        taskDao.observeDueBetween(currentUserId(), startMillis, endMillis)
 
     fun observeTags(): LiveData<List<TagEntity>> = tagDao.observeAll()
 
-    suspend fun getAllTasksOnce(): List<TaskWithDetails> = taskDao.getAllOnce()
+    suspend fun getAllTasksOnce(): List<TaskWithDetails> = taskDao.getAllOnce(currentUserId())
 
     suspend fun getTags(): List<TagEntity> = tagDao.getAll()
 
     /** Creates or updates a task, and rewrites its tag links atomically. */
     suspend fun saveTask(task: TaskEntity, tagIds: List<Long>): Long {
-        val id = taskDao.insert(task)
+        // Владелец всегда — текущий пользователь, что бы ни пришло из формы.
+        val owned = task.copy(userId = currentUserId())
+        val id = taskDao.insert(owned)
         val effectiveId = if (task.id != 0L) task.id else id
         tagDao.clearTagsForTask(effectiveId)
         if (tagIds.isNotEmpty()) {

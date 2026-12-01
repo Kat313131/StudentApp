@@ -19,7 +19,7 @@
             android:textSize="24sp"
             android:textStyle="bold"
             android:textColor="@color/text_primary"
-            android:text="Привет, Алексей! 👋" />
+            android:text="Привет! 👋" />
 
         <TextView
             android:id="@+id/text_date"

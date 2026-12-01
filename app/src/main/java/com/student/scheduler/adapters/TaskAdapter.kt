@@ -7,16 +7,21 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.student.scheduler.R
 import com.student.scheduler.model.TaskUi
 
+/**
+ * ListAdapter + DiffUtil: когда задание отмечают выполненным, Room присылает список с новым порядком
+ * (выполненные — внизу), и карточка плавно «уезжает» вниз, не сбрасывая прокрутку.
+ */
 class TaskAdapter(
-    private val tasks: List<TaskUi>,
     private val onCheckedChange: (taskId: Long, isChecked: Boolean) -> Unit,
     private val onItemClick: ((taskId: Long) -> Unit)? = null,
     private val onItemLongClick: ((taskId: Long) -> Unit)? = null
-) : RecyclerView.Adapter<TaskAdapter.TaskViewHolder>() {
+) : ListAdapter<TaskUi, TaskAdapter.TaskViewHolder>(DIFF) {
 
     inner class TaskViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val checkbox: CheckBox = itemView.findViewById(R.id.checkbox_done)
@@ -32,7 +37,7 @@ class TaskAdapter(
     }
 
     override fun onBindViewHolder(holder: TaskViewHolder, position: Int) {
-        val task = tasks[position]
+        val task = getItem(position)
 
         holder.title.text = task.title
         holder.due.text = task.dueLabel
@@ -67,5 +72,10 @@ class TaskAdapter(
         holder.due.alpha = if (isDone) 0.5f else 1f
     }
 
-    override fun getItemCount(): Int = tasks.size
+    private companion object {
+        val DIFF = object : DiffUtil.ItemCallback<TaskUi>() {
+            override fun areItemsTheSame(a: TaskUi, b: TaskUi) = a.id == b.id
+            override fun areContentsTheSame(a: TaskUi, b: TaskUi) = a == b
+        }
+    }
 }

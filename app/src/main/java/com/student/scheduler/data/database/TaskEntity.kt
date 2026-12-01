@@ -1,5 +1,6 @@
 package com.student.scheduler.data.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -21,7 +22,7 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.SET_NULL
         )
     ],
-    indices = [Index("subjectId")]
+    indices = [Index("subjectId"), Index("userId")]
 )
 data class TaskEntity(
     @PrimaryKey(autoGenerate = true)
@@ -36,5 +37,8 @@ data class TaskEntity(
     val priority: Int = 1,
     val createdAtMillis: Long = System.currentTimeMillis(),
     /** True while a deadline reminder notification is scheduled for this task (week 11 feature). */
-    val reminderScheduled: Boolean = false
+    val reminderScheduled: Boolean = false,
+    /** Владелец задания (users.id). 0 = «ничьё»: достанется первому зарегистрированному пользователю. */
+    @ColumnInfo(defaultValue = "0")
+    val userId: Long = 0
 )

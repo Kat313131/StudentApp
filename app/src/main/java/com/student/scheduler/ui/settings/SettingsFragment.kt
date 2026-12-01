@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.Toast
@@ -13,6 +14,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import com.student.scheduler.R
 import com.student.scheduler.viewmodel.SettingsViewModel
 import kotlinx.coroutines.launch
@@ -34,6 +36,14 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         val rowClearData = view.findViewById<LinearLayout>(R.id.row_clear_data)
 
         val prefs = viewModel.preferences
+        val session = viewModel.session
+
+        view.findViewById<TextView>(R.id.text_account_name).text = session.displayName
+        view.findViewById<TextView>(R.id.text_account_role).text = "@${session.login} · ${session.role.label}"
+        val rowUsers = view.findViewById<LinearLayout>(R.id.row_users)
+        rowUsers.visibility = if (session.isAdmin) View.VISIBLE else View.GONE
+        rowUsers.setOnClickListener { findNavController().navigate(R.id.action_settingsFragment_to_usersFragment) }
+        view.findViewById<LinearLayout>(R.id.row_logout).setOnClickListener { confirmLogout() }
 
         switchRemindLessons.isChecked = prefs.remindLessons
         switchRemindTasks.isChecked = prefs.remindTasks
@@ -67,6 +77,21 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         rowClearData.setOnClickListener { confirmClearData() }
     }
 
+    private fun confirmLogout() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Выйти из аккаунта?")
+            .setMessage("Ваши задания сохранятся — после входа вы снова их увидите.")
+            .setPositiveButton("Выйти") { _, _ ->
+                viewModel.session.end()
+                startActivity(
+                    Intent(requireContext(), com.student.scheduler.LoginActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                )
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
     private fun exportSchedule() {
         viewLifecycleOwner.lifecycleScope.launch {
             val text = viewModel.buildScheduleExportText()
@@ -82,7 +107,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun confirmClearData() {
         AlertDialog.Builder(requireContext())
             .setTitle("Очистить данные?")
-            .setMessage("Все задания будут удалены без возможности восстановления. Расписание пар останется без изменений.")
+            .setMessage("Все ваши задания будут удалены без возможности восстановления. Расписание пар останется без изменений.")
             .setPositiveButton("Очистить") { _, _ ->
                 viewModel.clearTasks {
                     Toast.makeText(requireContext(), "Задания удалены", Toast.LENGTH_SHORT).show()

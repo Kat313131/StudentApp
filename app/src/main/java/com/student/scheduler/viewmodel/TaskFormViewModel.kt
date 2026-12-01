@@ -75,7 +75,12 @@ class TaskFormViewModel(application: Application) : AndroidViewModel(application
 
     fun save(task: TaskEntity, tagIds: List<Long>) {
         viewModelScope.launch(Dispatchers.IO) {
-            taskRepository.saveTask(task, tagIds)
+            val id = taskRepository.saveTask(task, tagIds)
+            if (task.isDone) {
+                com.student.scheduler.reminders.ReminderScheduler.cancel(getApplication(), id)
+            } else {
+                com.student.scheduler.reminders.ReminderScheduler.schedule(getApplication(), id, task.dueDateMillis)
+            }
             withContext(Dispatchers.Main) { _saved.value = true }
         }
     }

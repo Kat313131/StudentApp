@@ -22,14 +22,14 @@ import kotlinx.coroutines.launch
  */
 class TasksViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val app = application as StudentApplication
+        private val app = application as StudentApplication
     private val taskRepository = app.taskRepository
     private val scheduleRepository = app.scheduleRepository
 
     private val _searchQuery = MutableLiveData("")
     private val _subjectFilter = MutableLiveData<Long?>(null)
     private val _onlyPending = MutableLiveData(false)
-    private val _sortMode = MutableLiveData(app.preferences.defaultSortMode)
+    private val _sortMode = MutableLiveData((application as StudentApplication).preferences.defaultSortMode)
 
     val subjects: LiveData<List<SubjectEntity>> = scheduleRepository.observeSubjects()
 
@@ -66,10 +66,22 @@ class TasksViewModel(application: Application) : AndroidViewModel(application) {
     fun currentSortMode(): Int = _sortMode.value ?: 0
 
     fun onTaskCheckedChanged(taskId: Long, isChecked: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) { taskRepository.setDone(taskId, isChecked) }
+        viewModelScope.launch(Dispatchers.IO) {
+            taskRepository.setDone(taskId, isChecked)
+            if (isChecked) {
+                com.student.scheduler.reminders.ReminderScheduler.cancel(getApplication(), taskId)
+            } else {
+                tasks.value?.firstOrNull { it.id == taskId }?.let {
+                    com.student.scheduler.reminders.ReminderScheduler.schedule(getApplication(), taskId, it.dueDateMillis)
+                }
+            }
+        }
     }
 
     fun deleteTask(task: TaskEntity) {
-        viewModelScope.launch(Dispatchers.IO) { taskRepository.deleteTask(task) }
+        viewModelScope.launch(Dispatchers.IO) {
+            taskRepository.deleteTask(task)
+            com.student.scheduler.reminders.ReminderScheduler.cancel(getApplication(), task.id)
+        }
     }
 }

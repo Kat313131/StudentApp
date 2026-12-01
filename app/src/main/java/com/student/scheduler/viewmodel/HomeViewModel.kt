@@ -24,7 +24,7 @@ import java.util.Calendar
  */
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val app = application as StudentApplication
+        private val app = application as StudentApplication
     private val scheduleRepository = app.scheduleRepository
     private val taskRepository = app.taskRepository
 
@@ -71,6 +71,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun onTaskCheckedChanged(taskId: Long, isChecked: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             taskRepository.setDone(taskId, isChecked)
+            if (isChecked) {
+                com.student.scheduler.reminders.ReminderScheduler.cancel(getApplication(), taskId)
+            } else {
+                todayTasks.value?.firstOrNull { it.id == taskId }?.let {
+                    com.student.scheduler.reminders.ReminderScheduler.schedule(getApplication(), taskId, it.dueDateMillis)
+                }
+            }
         }
     }
 }

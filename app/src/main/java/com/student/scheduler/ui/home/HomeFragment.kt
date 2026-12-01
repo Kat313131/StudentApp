@@ -8,6 +8,7 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.student.scheduler.R
+import com.student.scheduler.StudentApplication
 import com.student.scheduler.adapters.LessonAdapter
 import com.student.scheduler.adapters.TaskAdapter
 import com.student.scheduler.adapters.WeekDayAdapter
@@ -27,6 +28,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val textNoLessons = view.findViewById<TextView>(R.id.text_no_lessons)
         val textNoTasks = view.findViewById<TextView>(R.id.text_no_tasks)
         val textLessonsHeader = view.findViewById<TextView>(R.id.text_lessons_header)
+
+        // Имя, указанное при регистрации.
+        val session = (requireActivity().application as StudentApplication).session
+        view.findViewById<TextView>(R.id.text_greeting).text = "Привет, ${session.displayName}! 👋"
 
         recyclerLessons.layoutManager = LinearLayoutManager(requireContext())
         recyclerTasks.layoutManager = LinearLayoutManager(requireContext())
@@ -48,13 +53,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             textNoLessons.visibility = if (hasLessons) View.GONE else View.VISIBLE
         }
 
+        val taskAdapter = TaskAdapter(
+            onCheckedChange = { taskId, isChecked ->
+                viewModel.onTaskCheckedChanged(taskId, isChecked)
+            }
+        )
+        recyclerTasks.adapter = taskAdapter
+
         viewModel.todayTasks.observe(viewLifecycleOwner) { tasks ->
-            recyclerTasks.adapter = TaskAdapter(
-                tasks = tasks,
-                onCheckedChange = { taskId, isChecked ->
-                    viewModel.onTaskCheckedChanged(taskId, isChecked)
-                }
-            )
+            taskAdapter.submitList(tasks)
             val hasTasks = tasks.isNotEmpty()
             recyclerTasks.visibility = if (hasTasks) View.VISIBLE else View.GONE
             textNoTasks.visibility = if (hasTasks) View.GONE else View.VISIBLE

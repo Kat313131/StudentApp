@@ -70,6 +70,17 @@
         android:name="com.student.scheduler.ui.settings.SettingsFragment"
         android:label="@string/nav_settings"
         tools:layout="@layout/fragment_settings"
+        xmlns:tools="http://schemas.android.com/tools">
+        <action
+            android:id="@+id/action_settingsFragment_to_usersFragment"
+            app:destination="@id/usersFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/usersFragment"
+        android:name="com.student.scheduler.ui.users.UsersFragment"
+        android:label="Пользователи"
+        tools:layout="@layout/fragment_users"
         xmlns:tools="http://schemas.android.com/tools" />
 
 </navigation>

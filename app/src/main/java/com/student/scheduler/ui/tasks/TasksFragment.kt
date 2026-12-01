@@ -48,15 +48,16 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
         val chipOnlyPending = view.findViewById<Chip>(R.id.chip_only_pending)
         val buttonSort = view.findViewById<Button>(R.id.button_sort)
         recycler.layoutManager = LinearLayoutManager(requireContext())
+        val taskAdapter = TaskAdapter(
+            onCheckedChange = { taskId, isChecked -> viewModel.onTaskCheckedChanged(taskId, isChecked) },
+            onItemClick = { taskId -> openDetail(taskId) },
+            onItemLongClick = { taskId -> confirmDelete(taskId) }
+        )
+        recycler.adapter = taskAdapter
 
         viewModel.tasks.observe(viewLifecycleOwner) { tasks ->
             currentTasks = tasks
-            recycler.adapter = TaskAdapter(
-                tasks = tasks,
-                onCheckedChange = { taskId, isChecked -> viewModel.onTaskCheckedChanged(taskId, isChecked) },
-                onItemClick = { taskId -> openDetail(taskId) },
-                onItemLongClick = { taskId -> confirmDelete(taskId) }
-            )
+            taskAdapter.submitList(tasks)
             val hasTasks = tasks.isNotEmpty()
             recycler.visibility = if (hasTasks) View.VISIBLE else View.GONE
             textEmpty.visibility = if (hasTasks) View.GONE else View.VISIBLE

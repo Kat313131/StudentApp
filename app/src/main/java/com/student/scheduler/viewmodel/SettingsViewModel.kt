@@ -15,6 +15,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val app = application as StudentApplication
 
     val preferences: PreferencesManager = app.preferences
+    val session = app.session
     private val taskRepository = app.taskRepository
     private val scheduleRepository = app.scheduleRepository
 

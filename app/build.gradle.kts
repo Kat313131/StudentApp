@@ -68,6 +68,9 @@ dependencies {
 
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
+    // WorkManager (deadline reminder notifications, week 11 — the "изюминка")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+
     // Testing
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

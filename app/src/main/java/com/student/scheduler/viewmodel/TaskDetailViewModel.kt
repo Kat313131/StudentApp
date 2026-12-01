@@ -43,6 +43,7 @@ class TaskDetailViewModel(application: Application) : AndroidViewModel(applicati
                     isDone = current.isDone
                 )
             )
+            com.student.scheduler.reminders.ReminderScheduler.cancel(getApplication(), current.id)
             kotlinx.coroutines.withContext(Dispatchers.Main) { onDeleted() }
         }
     }

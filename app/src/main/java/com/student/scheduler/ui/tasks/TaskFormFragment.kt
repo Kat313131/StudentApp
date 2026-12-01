@@ -36,6 +36,8 @@ class TaskFormFragment : Fragment(R.layout.fragment_task_form) {
     private var dueCalendar: Calendar = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }
     private var editingTaskId: Long = -1
     private var editingIsDone: Boolean = false
+    private var editingPriority: Int = 1
+    private var editingCreatedAt: Long? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -81,6 +83,8 @@ class TaskFormFragment : Fragment(R.layout.fragment_task_form) {
                 inputTitle.setText(task.title)
                 inputDescription.setText(task.description)
                 editingIsDone = task.isDone
+                editingPriority = task.priority
+                editingCreatedAt = task.createdAtMillis
                 dueCalendar.timeInMillis = task.dueDateMillis
                 updateDuePreview(textDuePreview)
                 val subjectPosition = subjects.indexOfFirst { it.id == task.subjectId }
@@ -130,7 +134,9 @@ class TaskFormFragment : Fragment(R.layout.fragment_task_form) {
                 title = title,
                 description = inputDescription.text?.toString().orEmpty().trim(),
                 dueDateMillis = dueCalendar.timeInMillis,
-                isDone = editingIsDone
+                isDone = editingIsDone,
+                priority = editingPriority,
+                createdAtMillis = editingCreatedAt ?: System.currentTimeMillis()
             )
             viewModel.save(task, selectedTagIds.toList())
             findNavController().popBackStack()
